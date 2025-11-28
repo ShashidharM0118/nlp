@@ -1,0 +1,15 @@
+tensorflow>=2.15.0
+pandas
+numpy
+scikit-learn
+matplotlib
+seaborn
+nltk
+datasets
+transformers
+jupyter
+ipykernel
+kaggle
+groq
+python-dotenv
+flask

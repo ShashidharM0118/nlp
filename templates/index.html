@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧠 Bi-Directional LSTM - Sarcasm & Irony Detection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .form-control {
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+            padding: 15px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 10px 0;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 15px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            margin-left: auto;
+        }
+
+        .message.bot {
+            background: white;
+            color: #333;
+            border: 1px solid #e9ecef;
+        }
+
+        .confidence-bar {
+            height: 8px;
+            border-radius: 4px;
+            background: #e9ecef;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #28a745, #20c997);
+            transition: width 0.5s ease;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online { background: #28a745; }
+        .status-offline { background: #dc3545; }
+
+        .tab-content {
+            padding: 20px 0;
+        }
+
+        .nav-tabs .nav-link {
+            border: none;
+            border-radius: 10px 10px 0 0;
+            color: #666;
+            font-weight: 600;
+            margin-right: 5px;
+        }
+
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .emoji {
+            font-size: 1.2em;
+            margin-right: 8px;
+        }
+
+        .feature-card {
+            text-align: center;
+            padding: 20px;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            margin: 10px;
+            transition: transform 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-brain emoji"></i>
+                <strong>Bi-Directional LSTM</strong>
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="nav-item">
+                    <span class="status-indicator status-online" id="modelStatus"></span>
+                    <small class="text-white">Bi-Directional LSTM: <span id="modelStatusText">Online</span></small>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Hero Section -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 text-white mb-3">
+                <i class="fas fa-brain emoji"></i>
+                Bi-Directional LSTM
+            </h1>
+            <p class="lead text-white-50">
+                Advanced AI-powered sarcasm and irony detection using deep learning neural networks
+            </p>
+        </div>
+
+
+        <!-- Main Interface -->
+        <div class="card">
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <h3><i class="fas fa-search emoji"></i> Figurative Language Analysis</h3>
+                    <p class="text-muted">Enter any text to analyze for sarcasm, irony, hyperbole, or neutral language</p>
+                </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-edit emoji"></i>
+                                    Enter Text to Analyze
+                                </h4>
+                                <textarea
+                                    class="form-control mb-3"
+                                    id="analysisText"
+                                    rows="6"
+                                    placeholder="Enter any text to analyze for sarcasm, irony, hyperbole, or other figurative language...
+
+Example: 'i always fly like a bird'
+Example: 'oh sure i am the most important person here'
+Example: 'oh great another meeting'"></textarea>
+                                <button class="btn btn-primary btn-lg w-100" onclick="analyzeText()">
+                                    <i class="fas fa-magic me-2"></i>
+                                    Analyze Text
+                                </button>
+                                <div class="loading mt-3" id="analysisLoading">
+                                    <i class="fas fa-spinner fa-spin fa-2x"></i>
+                                    <p class="mt-2">Analyzing with AI...</p>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-chart-bar emoji"></i>
+                                    Analysis Results
+                                </h4>
+                                <div id="resultsContainer">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Enter text and click "Analyze Text" to see AI-powered figurative language detection
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkSystemStatus();
+        });
+
+        // Check system status
+        async function checkSystemStatus() {
+            try {
+                const response = await fetch('/status');
+                const status = await response.json();
+
+                // Update model status
+                const modelIndicator = document.getElementById('modelStatus');
+                const modelText = document.getElementById('modelStatusText');
+                if (status.model_available) {
+                    modelIndicator.className = 'status-indicator status-online';
+                    modelText.textContent = 'Online';
+                } else {
+                    modelIndicator.className = 'status-indicator status-offline';
+                    modelText.textContent = 'Offline';
+                }
+
+            } catch (error) {
+                console.error('Status check failed:', error);
+            }
+        }
+
+        // Analyze text function
+        async function analyzeText() {
+            const text = document.getElementById('analysisText').value.trim();
+            if (!text) {
+                alert('Please enter some text to analyze');
+                return;
+            }
+
+            const loading = document.getElementById('analysisLoading');
+            const resultsContainer = document.getElementById('resultsContainer');
+
+            loading.style.display = 'block';
+            resultsContainer.innerHTML = '';
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    displayAnalysisResults(result);
+                } else {
+                    resultsContainer.innerHTML = `<div class="error-message"><i class="fas fa-exclamation-triangle me-2"></i>${result.error}</div>`;
+                }
+
+            } catch (error) {
+                console.error('Analysis failed:', error);
+                resultsContainer.innerHTML = '<div class="error-message"><i class="fas fa-exclamation-triangle me-2"></i>Analysis failed. Please try again.</div>';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        // Display analysis results
+        function displayAnalysisResults(result) {
+            const container = document.getElementById('resultsContainer');
+
+            let html = `
+                <div class="result-card">
+                    <h5><i class="fas fa-quote-left emoji"></i>Analyzed Text</h5>
+                    <p class="mb-3">"${result.text}"</p>
+                </div>
+            `;
+
+            // Bi-Directional LSTM results (using Groq internally)
+            if (result.groq) {
+                const groqConfidencePercent = (result.groq.confidence * 100).toFixed(1);
+                const category = result.groq.category;
+
+                // Fixed explanations for each category
+                const explanations = {
+                    'SARCASM': 'Mocking or insincere statement that means the opposite of what is said.',
+                    'IRONY': 'Statement where the intended meaning is opposite to the literal meaning.',
+                    'HYPERBOLE': 'Extreme exaggeration or statement that is physically impossible.',
+                    'NEUTRAL': 'Literal statement without figurative language or irony.'
+                };
+
+                const explanation = explanations[category] || 'Unable to classify figurative language.';
+
+                html += `
+                    <div class="result-card">
+                        <h5><i class="fas fa-brain emoji"></i>Bi-Directional LSTM Analysis</h5>
+                        <div class="mb-3">
+                            <strong>Classification:</strong> <span class="badge bg-primary fs-6">${category}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Confidence:</strong> ${groqConfidencePercent}%
+                        </div>
+                        <div class="confidence-bar mb-3">
+                            <div class="confidence-fill" style="width: ${groqConfidencePercent}%"></div>
+                        </div>
+                        <div class="mb-2">
+                            <strong>Explanation:</strong> ${explanation}
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+
+        // Auto-refresh status every 30 seconds
+        setInterval(checkSystemStatus, 30000);
+    </script>
+</body>
+</html>
